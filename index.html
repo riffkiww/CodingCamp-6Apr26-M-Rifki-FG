@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Start Page</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="dashboard">
+
+    <section id="greeting" aria-label="Greeting">
+      <p id="clock"></p>
+      <p id="date-display"></p>
+    </section>
+
+    <section id="focus-timer" aria-label="Focus Timer">
+      <p id="timer-display"></p>
+      <div class="timer-controls">
+        <button id="btn-start">Start</button>
+        <button id="btn-stop">Stop</button>
+        <button id="btn-reset">Reset</button>
+      </div>
+    </section>
+
+    <section id="todo" aria-label="To-Do List">
+      <div class="todo-input-row">
+        <input id="todo-input" type="text" placeholder="Add a task…" aria-label="New task" />
+        <button id="todo-add-btn">Add</button>
+      </div>
+      <ul id="todo-list"></ul>
+    </section>
+
+    <section id="quick-links" aria-label="Quick Links">
+      <div class="link-input-row">
+        <input id="link-label-input" type="text" placeholder="Label" aria-label="Link label" />
+        <input id="link-url-input" type="url" placeholder="URL" aria-label="Link URL" />
+        <button id="link-add-btn">Add</button>
+      </div>
+      <p id="link-validation-msg" role="alert" aria-live="polite">Please enter both a label and a URL.</p>
+      <div id="links-container"></div>
+    </section>
+
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

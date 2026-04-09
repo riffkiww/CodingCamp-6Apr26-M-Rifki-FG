@@ -1,0 +1,359 @@
+/* ============================================================
+   Browser Start Page — styles
+   Responsive CSS Grid, 320px–2560px
+   ============================================================ */
+
+/* ---------- Reset & base ---------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  /* Palette — warm light theme, high-contrast text (≥ 4.5:1) */
+  --bg:           #f5f0e8;   /* warm cream page background     */
+  --surface:      #fffdf8;   /* card background                */
+  --border:       #ddd5c4;   /* subtle warm border             */
+  --accent:       #c0622a;   /* terracotta accent              */
+  --accent-hover: #a3501f;
+  --text:         #2c2416;   /* dark brown — contrast ~14:1    */
+  --text-muted:   #6b5d4f;   /* muted brown — contrast ~5.2:1  */
+  --done-text:    #a89880;   /* faded for completed tasks      */
+  --input-bg:     #f0ebe0;
+  --btn-bg:       #e8e0d0;
+  --btn-hover:    #d9cfc0;
+  --danger:       #b83232;
+  --timer-done:   #c0622a;
+
+  /* Typography */
+  --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --fs-base:  1rem;       /* 16px */
+  --fs-sm:    0.875rem;   /* 14px */
+  --fs-lg:    1.25rem;    /* 20px */
+  --fs-xl:    2rem;       /* 32px */
+  --fs-2xl:   3rem;       /* 48px */
+
+  /* Spacing */
+  --gap:    1.5rem;
+  --radius: 0.75rem;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  font-family: var(--font);
+  font-size: var(--fs-base);
+  background-color: var(--bg);
+  /* subtle warm grain texture via repeating-linear-gradient */
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent,
+    transparent 40px,
+    rgba(192, 98, 42, 0.03) 40px,
+    rgba(192, 98, 42, 0.03) 80px
+  );
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--gap);
+}
+
+/* ---------- Dashboard grid ---------- */
+.dashboard {
+  display: grid;
+  width: 100%;
+  max-width: 1400px;
+  gap: var(--gap);
+  /* Mobile-first: single column */
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    "greeting"
+    "focus-timer"
+    "todo"
+    "quick-links";
+}
+
+/* 2-column layout from 640px */
+@media (min-width: 640px) {
+  .dashboard {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "greeting    focus-timer"
+      "todo        quick-links";
+  }
+}
+
+/* 4-column layout from 1024px */
+@media (min-width: 1024px) {
+  .dashboard {
+    grid-template-columns: 1fr 1fr 1.5fr 1.5fr;
+    grid-template-areas:
+      "greeting focus-timer todo quick-links";
+    align-items: start;
+  }
+}
+
+/* Wide screens — constrain and center */
+@media (min-width: 1600px) {
+  .dashboard {
+    max-width: 1600px;
+  }
+}
+
+/* ---------- Widget cards ---------- */
+.dashboard > section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  padding: var(--gap);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  box-shadow: 0 2px 8px rgba(44, 36, 22, 0.07);
+}
+
+#greeting    { grid-area: greeting; }
+#focus-timer { grid-area: focus-timer; }
+#todo        { grid-area: todo; }
+#quick-links { grid-area: quick-links; }
+
+/* ---------- Greeting widget ---------- */
+#clock {
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+
+#date-display {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+#greeting {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+/* ---------- Focus timer ---------- */
+#timer-display {
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-align: center;
+  transition: color 0.3s;
+}
+
+#timer-display.timer-done {
+  color: var(--timer-done);
+  animation: pulse 1s ease-in-out 3;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
+.timer-controls {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+/* ---------- Shared button styles ---------- */
+button {
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  background: var(--btn-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+button:hover:not(:disabled) {
+  background: var(--btn-hover);
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Accent button (Add buttons) */
+#todo-add-btn,
+#link-add-btn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+#todo-add-btn:hover:not(:disabled),
+#link-add-btn:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+/* ---------- Shared input styles ---------- */
+input[type="text"],
+input[type="url"] {
+  font-family: var(--font);
+  font-size: var(--fs-base);
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  padding: 0.4rem 0.65rem;
+  flex: 1;
+  min-width: 0;
+}
+
+input[type="text"]::placeholder,
+input[type="url"]::placeholder {
+  color: var(--text-muted);
+}
+
+input[type="text"]:focus,
+input[type="url"]:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ---------- To-Do list ---------- */
+.todo-input-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+#todo-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+#todo-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.4rem;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+}
+
+.task-text {
+  flex: 1;
+  font-size: var(--fs-base);
+  word-break: break-word;
+}
+
+/* Completed task visual distinction */
+li.task-done .task-text {
+  text-decoration: line-through;
+  color: var(--done-text);
+}
+
+.task-edit-input {
+  flex: 1;
+  font-family: var(--font);
+  font-size: var(--fs-base);
+  background: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 0.3rem;
+  padding: 0.2rem 0.4rem;
+}
+
+/* Small icon-style buttons inside list items */
+#todo-list button {
+  padding: 0.2rem 0.5rem;
+  font-size: var(--fs-sm);
+  flex-shrink: 0;
+}
+
+/* ---------- Quick links ---------- */
+.link-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+#link-validation-msg {
+  font-size: var(--fs-sm);
+  color: var(--danger);
+  /* Hidden by default via the `hidden` HTML attribute;
+     when .hidden is removed / hidden attr cleared it becomes visible */
+  display: none;
+}
+
+/* Show when the hidden attribute is removed */
+#link-validation-msg:not([hidden]) {
+  display: block;
+}
+
+#links-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.link-item {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.quick-link-btn {
+  display: inline-block;
+  background: var(--btn-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  font-size: var(--fs-sm);
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.quick-link-btn:hover {
+  background: var(--btn-hover);
+}
+
+.link-delete-btn {
+  padding: 0.25rem 0.45rem;
+  font-size: 0.75rem;
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-muted);
+}
+
+.link-delete-btn:hover:not(:disabled) {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+/* ---------- Scrollbar (webkit) ---------- */
+#todo-list::-webkit-scrollbar {
+  width: 4px;
+}
+#todo-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+#todo-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
