@@ -1,46 +1,90 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Start Page</title>
+  <title>Focus Dashboard</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <main class="dashboard">
+  <main class="app-shell">
+    <header class="top-bar" aria-label="Header">
+      <h1>Focus Dashboard</h1>
+      <button id="theme-toggle-btn" type="button" aria-label="Ganti tema">Dark Mode</button>
+    </header>
 
-    <section id="greeting" aria-label="Greeting">
-      <p id="clock"></p>
-      <p id="date-display"></p>
-    </section>
+    <section class="card" aria-label="Greeting dan waktu">
+      <div class="section-title">
+        <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8"></circle>
+          <circle cx="9" cy="10" r="1"></circle>
+          <circle cx="15" cy="10" r="1"></circle>
+          <path d="M8 14c1 1.2 2.4 2 4 2s3-.8 4-2"></path>
+        </svg>
+        <h2>Greeting</h2>
+      </div>
+      <p id="clock" class="clock-text">00:00:00</p>
+      <p id="date-display" class="muted-text">-</p>
+      <p id="greeting-text" class="greeting-text">Halo!</p>
 
-    <section id="focus-timer" aria-label="Focus Timer">
-      <p id="timer-display"></p>
-      <div class="timer-controls">
-        <button id="btn-start">Start</button>
-        <button id="btn-stop">Stop</button>
-        <button id="btn-reset">Reset</button>
+      <div class="inline-row">
+        <input id="name-input" type="text" placeholder="Nama kamu" aria-label="Nama" maxlength="30" />
+        <button id="save-name-btn" type="button">Simpan Nama</button>
       </div>
     </section>
 
-    <section id="todo" aria-label="To-Do List">
-      <div class="todo-input-row">
-        <input id="todo-input" type="text" placeholder="Add a task…" aria-label="New task" />
-        <button id="todo-add-btn">Add</button>
+    <section class="card" aria-label="Focus Timer">
+      <div class="section-title">
+        <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="13" r="7"></circle>
+          <path d="M12 13l3-2"></path>
+          <path d="M9 3h6"></path>
+        </svg>
+        <h2>Focus Timer (25 menit)</h2>
       </div>
-      <ul id="todo-list"></ul>
+      <p id="timer-display" class="timer-display">25:00</p>
+      <div class="inline-row timer-actions">
+        <button id="btn-start" type="button">Start</button>
+        <button id="btn-stop" type="button">Stop</button>
+        <button id="btn-reset" type="button">Reset</button>
+      </div>
     </section>
 
-    <section id="quick-links" aria-label="Quick Links">
-      <div class="link-input-row">
-        <input id="link-label-input" type="text" placeholder="Label" aria-label="Link label" />
-        <input id="link-url-input" type="url" placeholder="URL" aria-label="Link URL" />
-        <button id="link-add-btn">Add</button>
+    <section class="card" aria-label="To-Do List">
+      <div class="section-title">
+        <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="5" y="4" width="14" height="16" rx="2"></rect>
+          <path d="M8 9h8"></path>
+          <path d="M8 13h8"></path>
+          <path d="M8 17h5"></path>
+        </svg>
+        <h2>To-Do List</h2>
       </div>
-      <p id="link-validation-msg" role="alert" aria-live="polite">Please enter both a label and a URL.</p>
-      <div id="links-container"></div>
+      <div class="inline-row">
+        <input id="todo-input" type="text" placeholder="Tambah tugas" aria-label="Tambah tugas" />
+        <button id="todo-add-btn" type="button">Tambah</button>
+      </div>
+      <p id="todo-message" class="error-text" aria-live="polite"></p>
+      <ul id="todo-list" class="todo-list"></ul>
     </section>
 
+    <section class="card" aria-label="Quick Links">
+      <div class="section-title">
+        <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10 14l4-4"></path>
+          <path d="M7.5 16.5a3.5 3.5 0 010-5l2-2a3.5 3.5 0 015 0"></path>
+          <path d="M16.5 7.5a3.5 3.5 0 010 5l-2 2a3.5 3.5 0 01-5 0"></path>
+        </svg>
+        <h2>Quick Links</h2>
+      </div>
+      <div class="inline-row wrap-row">
+        <input id="link-label-input" type="text" placeholder="Nama link" aria-label="Nama link" />
+        <input id="link-url-input" type="url" placeholder="https://example.com" aria-label="URL link" />
+        <button id="link-add-btn" type="button">Tambah</button>
+      </div>
+      <p id="link-message" class="error-text" aria-live="polite"></p>
+      <div id="links-container" class="links-grid"></div>
+    </section>
   </main>
 
   <script src="js/app.js"></script>

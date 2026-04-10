@@ -1,205 +1,314 @@
-// app logic — implemented in tasks 2–10
+const STORAGE_KEYS = {
+  theme: "dashboard_theme",
+  name: "dashboard_name",
+  todos: "dashboard_todos",
+  links: "dashboard_links"
+};
 
 const Storage = {
-  get(key) {
+  get(key, fallbackValue) {
     try {
-      return JSON.parse(localStorage.getItem(key));
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallbackValue;
     } catch {
-      return null;
+      return fallbackValue;
     }
   },
   set(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      // silently swallow errors
-    }
+    localStorage.setItem(key, JSON.stringify(value));
+  }
+};
+
+const ThemeManager = {
+  currentTheme: "light",
+
+  apply(theme) {
+    this.currentTheme = theme === "dark" ? "dark" : "light";
+    document.body.setAttribute("data-theme", this.currentTheme);
+    Storage.set(STORAGE_KEYS.theme, this.currentTheme);
+
+    const toggleBtn = document.getElementById("theme-toggle-btn");
+    toggleBtn.textContent = this.currentTheme === "dark" ? "Light Mode" : "Dark Mode";
+  },
+
+  init() {
+    const saved = Storage.get(STORAGE_KEYS.theme, "light");
+    this.apply(saved);
+
+    document.getElementById("theme-toggle-btn").addEventListener("click", () => {
+      const next = this.currentTheme === "light" ? "dark" : "light";
+      this.apply(next);
+    });
   }
 };
 
 const GreetingWidget = {
+  name: "",
+
+  getPeriodGreeting(hours) {
+    if (hours >= 5 && hours < 12) return "Selamat pagi";
+    if (hours >= 12 && hours < 15) return "Selamat siang";
+    if (hours >= 15 && hours < 19) return "Selamat sore";
+    return "Selamat malam";
+  },
+
+  renderGreeting(hours) {
+    const base = this.getPeriodGreeting(hours);
+    const text = this.name ? `${base}, ${this.name}!` : `${base}!`;
+    document.getElementById("greeting-text").textContent = text;
+  },
+
   tick() {
     const now = new Date();
-    const h = now.getHours();
-    const m = now.getMinutes();
+    const hours = now.getHours();
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    const seconds = String(now.getSeconds()).padStart(2, "0");
 
-    const time = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-    const date = now.toLocaleDateString('en-US', {
-      weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+    document.getElementById("clock").textContent = `${String(hours).padStart(2, "0")}:${minutes}:${seconds}`;
+    document.getElementById("date-display").textContent = now.toLocaleDateString("id-ID", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric"
     });
 
-    let greeting;
-    if (h >= 5 && h <= 11)       greeting = 'Good morning';
-    else if (h >= 12 && h <= 17) greeting = 'Good afternoon';
-    else if (h >= 18 && h <= 21) greeting = 'Good evening';
-    else                          greeting = 'Good night';
+    this.renderGreeting(hours);
+  },
 
-    document.getElementById('clock').textContent = time;
-    document.getElementById('date-display').textContent = date;
-    document.getElementById('greeting').textContent = greeting;
+  saveName() {
+    const input = document.getElementById("name-input");
+    const trimmed = input.value.trim();
+    this.name = trimmed;
+    Storage.set(STORAGE_KEYS.name, this.name);
+    this.tick();
   },
 
   init() {
+    this.name = Storage.get(STORAGE_KEYS.name, "");
+
+    const nameInput = document.getElementById("name-input");
+    nameInput.value = this.name;
+
+    document.getElementById("save-name-btn").addEventListener("click", () => this.saveName());
+    nameInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        this.saveName();
+      }
+    });
+
     this.tick();
     setInterval(() => this.tick(), 1000);
+  }
+};
+
+const FocusTimer = {
+  totalSeconds: 25 * 60,
+  remainingSeconds: 25 * 60,
+  intervalId: null,
+
+  render() {
+    const mins = Math.floor(this.remainingSeconds / 60);
+    const secs = this.remainingSeconds % 60;
+    document.getElementById("timer-display").textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  },
+
+  updateButtons(isRunning) {
+    document.getElementById("btn-start").disabled = isRunning;
+    document.getElementById("btn-stop").disabled = !isRunning;
+  },
+
+  stop() {
+    if (this.intervalId) {
+      clearInterval(this.intervalId);
+      this.intervalId = null;
+    }
+    this.updateButtons(false);
+  },
+
+  onDone() {
+    this.stop();
+    const display = document.getElementById("timer-display");
+    display.classList.add("timer-done");
+  },
+
+  tick() {
+    if (this.remainingSeconds <= 0) {
+      this.onDone();
+      return;
+    }
+
+    this.remainingSeconds -= 1;
+    this.render();
+
+    if (this.remainingSeconds === 0) {
+      this.onDone();
+    }
+  },
+
+  start() {
+    if (this.intervalId) return;
+    document.getElementById("timer-display").classList.remove("timer-done");
+    this.intervalId = setInterval(() => this.tick(), 1000);
+    this.updateButtons(true);
+  },
+
+  reset() {
+    this.stop();
+    this.remainingSeconds = this.totalSeconds;
+    document.getElementById("timer-display").classList.remove("timer-done");
+    this.render();
+  },
+
+  init() {
+    this.render();
+    this.updateButtons(false);
+
+    document.getElementById("btn-start").addEventListener("click", () => this.start());
+    document.getElementById("btn-stop").addEventListener("click", () => this.stop());
+    document.getElementById("btn-reset").addEventListener("click", () => this.reset());
   }
 };
 
 const TodoList = {
   tasks: [],
 
-  save() {
-    Storage.set('todos', this.tasks);
+  normalize(value) {
+    return value.trim().toLowerCase();
   },
 
-  render() {
-    const list = document.getElementById('todo-list');
-    list.innerHTML = '';
-    this.tasks.forEach(task => {
-      const li = document.createElement('li');
-      if (task.done) li.classList.add('task-done');
+  save() {
+    Storage.set(STORAGE_KEYS.todos, this.tasks);
+  },
 
-      const toggleBtn = document.createElement('button');
-      toggleBtn.textContent = task.done ? '✓' : '○';
-      toggleBtn.setAttribute('aria-label', task.done ? 'Mark incomplete' : 'Mark complete');
-      toggleBtn.addEventListener('click', () => this.toggleTask(task.id));
+  setMessage(message) {
+    document.getElementById("todo-message").textContent = message;
+  },
 
-      const span = document.createElement('span');
-      span.className = 'task-text';
-      span.textContent = task.text;
-
-      const editBtn = document.createElement('button');
-      editBtn.textContent = 'Edit';
-      editBtn.setAttribute('aria-label', 'Edit task');
-      editBtn.addEventListener('click', () => this.startEdit(task.id));
-
-      const deleteBtn = document.createElement('button');
-      deleteBtn.textContent = 'Delete';
-      deleteBtn.setAttribute('aria-label', 'Delete task');
-      deleteBtn.addEventListener('click', () => this.deleteTask(task.id));
-
-      li.append(toggleBtn, span, editBtn, deleteBtn);
-      list.appendChild(li);
-    });
+  isDuplicate(text, excludeId = null) {
+    const normalized = this.normalize(text);
+    return this.tasks.some((task) => task.id !== excludeId && this.normalize(task.text) === normalized);
   },
 
   addTask(text) {
     const trimmed = text.trim();
     if (!trimmed) {
-      document.getElementById('todo-input').focus();
+      this.setMessage("Task tidak boleh kosong.");
       return;
     }
-    this.tasks.push({ id: Date.now().toString(), text: trimmed, done: false });
-    this.save();
-    this.render();
-    document.getElementById('todo-input').value = '';
-  },
 
-  deleteTask(id) {
-    this.tasks = this.tasks.filter(t => t.id !== id);
+    if (this.isDuplicate(trimmed)) {
+      this.setMessage("Task yang sama sudah ada.");
+      return;
+    }
+
+    this.tasks.push({
+      id: crypto.randomUUID(),
+      text: trimmed,
+      done: false
+    });
+
+    this.setMessage("");
     this.save();
     this.render();
+    document.getElementById("todo-input").value = "";
   },
 
   toggleTask(id) {
-    const task = this.tasks.find(t => t.id === id);
-    if (task) task.done = !task.done;
+    this.tasks = this.tasks.map((task) =>
+      task.id === id ? { ...task, done: !task.done } : task
+    );
     this.save();
     this.render();
   },
 
-  startEdit(id) {
-    const task = this.tasks.find(t => t.id === id);
-    if (!task) return;
-    const list = document.getElementById('todo-list');
-    const li = [...list.children].find(el => {
-      const deleteBtn = el.querySelector('button[aria-label="Delete task"]');
-      return deleteBtn && el.querySelector('.task-text')?.textContent === task.text;
-    });
-    if (!li) return;
-    const span = li.querySelector('.task-text');
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.value = task.text;
-    input.className = 'task-edit-input';
-    span.replaceWith(input);
-    input.focus();
-    input.addEventListener('blur', () => this.confirmEdit(id, input.value));
-    input.addEventListener('keydown', e => {
-      if (e.key === 'Enter') input.blur();
-      if (e.key === 'Escape') { input.value = task.text; input.blur(); }
-    });
-  },
-
-  confirmEdit(id, value) {
-    const task = this.tasks.find(t => t.id === id);
-    if (!task) return;
-    const trimmed = value.trim();
-    if (trimmed) task.text = trimmed;
+  deleteTask(id) {
+    this.tasks = this.tasks.filter((task) => task.id !== id);
     this.save();
     this.render();
   },
 
-  init() {
-    this.tasks = Storage.get('todos') ?? [];
-    this.render();
-    const addBtn = document.getElementById('todo-add-btn');
-    const input = document.getElementById('todo-input');
-    addBtn.addEventListener('click', () => this.addTask(input.value));
-    input.addEventListener('keypress', e => {
-      if (e.key === 'Enter') this.addTask(input.value);
-    });
-  }
-};
+  editTask(id, newText) {
+    const trimmed = newText.trim();
+    if (!trimmed) {
+      this.setMessage("Task edit tidak boleh kosong.");
+      this.render();
+      return;
+    }
 
-const FocusTimer = {
-  remaining: 1500,
-  intervalId: null,
+    if (this.isDuplicate(trimmed, id)) {
+      this.setMessage("Task yang sama sudah ada.");
+      this.render();
+      return;
+    }
+
+    this.tasks = this.tasks.map((task) =>
+      task.id === id ? { ...task, text: trimmed } : task
+    );
+
+    this.setMessage("");
+    this.save();
+    this.render();
+  },
 
   render() {
-    const mins = Math.floor(this.remaining / 60);
-    const secs = this.remaining % 60;
-    document.getElementById('timer-display').textContent =
-      `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  },
+    const list = document.getElementById("todo-list");
+    list.innerHTML = "";
 
-  tick() {
-    this.remaining -= 1;
-    this.render();
-    if (this.remaining === 0) this.onComplete();
-  },
+    this.tasks.forEach((task) => {
+      const item = document.createElement("li");
+      item.className = `todo-item${task.done ? " done" : ""}`;
 
-  start() {
-    this.intervalId = setInterval(() => this.tick(), 1000);
-    document.getElementById('btn-start').disabled = true;
-    document.getElementById('btn-stop').disabled = false;
-  },
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.textContent = task.done ? "Undo" : "Done";
+      toggleBtn.addEventListener("click", () => this.toggleTask(task.id));
 
-  stop() {
-    clearInterval(this.intervalId);
-    this.intervalId = null;
-    document.getElementById('btn-start').disabled = false;
-    document.getElementById('btn-stop').disabled = true;
-  },
+      const text = document.createElement("span");
+      text.className = "todo-text";
+      text.textContent = task.text;
 
-  reset() {
-    this.stop();
-    this.remaining = 1500;
-    this.render();
-    document.getElementById('timer-display').classList.remove('timer-done');
-  },
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.textContent = "Edit";
+      editBtn.addEventListener("click", () => {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "todo-edit-input";
+        input.value = task.text;
+        text.replaceWith(input);
+        input.focus();
 
-  onComplete() {
-    this.stop();
-    document.getElementById('timer-display').classList.add('timer-done');
+        const finishEdit = () => this.editTask(task.id, input.value);
+        input.addEventListener("blur", finishEdit, { once: true });
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") finishEdit();
+          if (event.key === "Escape") this.render();
+        });
+      });
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.textContent = "Hapus";
+      deleteBtn.className = "danger-btn";
+      deleteBtn.addEventListener("click", () => this.deleteTask(task.id));
+
+      item.append(toggleBtn, text, editBtn, deleteBtn);
+      list.appendChild(item);
+    });
   },
 
   init() {
+    this.tasks = Storage.get(STORAGE_KEYS.todos, []);
     this.render();
-    document.getElementById('btn-stop').disabled = true;
-    document.getElementById('btn-start').addEventListener('click', () => this.start());
-    document.getElementById('btn-stop').addEventListener('click', () => this.stop());
-    document.getElementById('btn-reset').addEventListener('click', () => this.reset());
+
+    const input = document.getElementById("todo-input");
+    document.getElementById("todo-add-btn").addEventListener("click", () => this.addTask(input.value));
+
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        this.addTask(input.value);
+      }
+    });
   }
 };
 
@@ -207,66 +316,91 @@ const QuickLinks = {
   links: [],
 
   save() {
-    Storage.set('links', this.links);
+    Storage.set(STORAGE_KEYS.links, this.links);
   },
 
-  render() {
-    const container = document.getElementById('links-container');
-    container.innerHTML = '';
-    this.links.forEach(link => {
-      const a = document.createElement('a');
-      a.href = link.url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.textContent = link.label;
-      a.className = 'quick-link-btn';
+  setMessage(message) {
+    document.getElementById("link-message").textContent = message;
+  },
 
-      const deleteBtn = document.createElement('button');
-      deleteBtn.textContent = '✕';
-      deleteBtn.setAttribute('aria-label', `Delete ${link.label}`);
-      deleteBtn.className = 'link-delete-btn';
-      deleteBtn.addEventListener('click', () => this.deleteLink(link.id));
-
-      const wrapper = document.createElement('div');
-      wrapper.className = 'link-item';
-      wrapper.append(a, deleteBtn);
-      container.appendChild(wrapper);
-    });
-    document.getElementById('link-validation-msg').hidden = true;
+  normalizeUrl(urlText) {
+    const withProtocol = /^https?:\/\//i.test(urlText) ? urlText : `https://${urlText}`;
+    return new URL(withProtocol).toString();
   },
 
   addLink(label, url) {
-    const trimLabel = label.trim();
-    const trimUrl = url.trim();
-    if (!trimLabel || !trimUrl) {
-      document.getElementById('link-validation-msg').hidden = false;
+    const cleanLabel = label.trim();
+    const cleanUrl = url.trim();
+
+    if (!cleanLabel || !cleanUrl) {
+      this.setMessage("Nama link dan URL wajib diisi.");
       return;
     }
-    this.links.push({ id: Date.now().toString(), label: trimLabel, url: trimUrl });
+
+    let normalized;
+    try {
+      normalized = this.normalizeUrl(cleanUrl);
+    } catch {
+      this.setMessage("Format URL tidak valid.");
+      return;
+    }
+
+    this.links.push({ id: crypto.randomUUID(), label: cleanLabel, url: normalized });
     this.save();
     this.render();
-    document.getElementById('link-label-input').value = '';
-    document.getElementById('link-url-input').value = '';
+
+    this.setMessage("");
+    document.getElementById("link-label-input").value = "";
+    document.getElementById("link-url-input").value = "";
   },
 
   deleteLink(id) {
-    this.links = this.links.filter(l => l.id !== id);
+    this.links = this.links.filter((link) => link.id !== id);
     this.save();
     this.render();
   },
 
+  render() {
+    const container = document.getElementById("links-container");
+    container.innerHTML = "";
+
+    this.links.forEach((link) => {
+      const chip = document.createElement("div");
+      chip.className = "link-chip";
+
+      const anchor = document.createElement("a");
+      anchor.href = link.url;
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+      anchor.className = "quick-link-btn";
+      anchor.textContent = link.label;
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.textContent = "Hapus";
+      deleteBtn.className = "danger-btn";
+      deleteBtn.addEventListener("click", () => this.deleteLink(link.id));
+
+      chip.append(anchor, deleteBtn);
+      container.appendChild(chip);
+    });
+  },
+
   init() {
-    this.links = Storage.get('links') ?? [];
+    this.links = Storage.get(STORAGE_KEYS.links, []);
     this.render();
-    document.getElementById('link-add-btn').addEventListener('click', () => {
-      const label = document.getElementById('link-label-input').value;
-      const url = document.getElementById('link-url-input').value;
-      this.addLink(label, url);
+
+    const labelInput = document.getElementById("link-label-input");
+    const urlInput = document.getElementById("link-url-input");
+
+    document.getElementById("link-add-btn").addEventListener("click", () => {
+      this.addLink(labelInput.value, urlInput.value);
     });
   }
 };
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener("DOMContentLoaded", () => {
+  ThemeManager.init();
   GreetingWidget.init();
   FocusTimer.init();
   TodoList.init();
